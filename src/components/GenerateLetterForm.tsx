@@ -203,6 +203,17 @@ function usesBcc(category: string | undefined): boolean {
   return category !== undefined && category !== "媒合信";
 }
 
+// 線上諮詢／通訊諮商的信固定把機構信箱放在「收件者」（心理師與個案仍在密件副本），
+// 讓機構信箱保有每次預約的寄件紀錄。
+const FIXED_TO_BY_CATEGORY: Record<string, string[]> = {
+  線上諮詢預約確認信: ["mail@jcf.org.tw"],
+  通訊諮商預約確認信: ["mail@jcf.org.tw"],
+};
+
+function fixedToRecipients(category: string | undefined): string[] {
+  return (category && FIXED_TO_BY_CATEGORY[category]) || [];
+}
+
 // 方案的顯示順序：一般 / 伴侶‧家庭 / 青壯 / 重大災害 / 公益 / EAP（EAP 放最後）。
 // 不在清單中的方案名稱排在後面。
 const VARIANT_ORDER = ["一般", "伴侶/家庭", "青壯", "重大災害", "公益", "EAP"];
@@ -376,7 +387,7 @@ export default function GenerateLetterForm({
     const recipientEmails = [showsTherapistEmail ? therapistEmail : "", caseEmail].filter((e) => e.trim());
     const routeToBcc = usesBcc(selectedTemplate?.category);
     const url = buildGmailComposeUrl({
-      to: (routeToBcc ? [] : recipientEmails).join(","),
+      to: [...fixedToRecipients(selectedTemplate?.category), ...(routeToBcc ? [] : recipientEmails)].join(","),
       bcc: (routeToBcc ? recipientEmails : []).join(","),
       subject: result.subject,
     });
@@ -566,6 +577,9 @@ export default function GenerateLetterForm({
             {usesBcc(selectedTemplate?.category) ? "密件副本 BCC" : "收件者"}：
             {[showsTherapistEmail ? therapistEmail : "", caseEmail].filter((e) => e.trim()).join("、") || "（尚未填寫）"}
           </p>
+          {fixedToRecipients(selectedTemplate?.category).length > 0 && (
+            <p>收件者（固定）：{fixedToRecipients(selectedTemplate?.category).join("、")}</p>
+          )}
           <div dangerouslySetInnerHTML={{ __html: result.html }} />
           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
             <button type="button" className="button button-primary" onClick={handleCopy}>
