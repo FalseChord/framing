@@ -203,15 +203,27 @@ function usesBcc(category: string | undefined): boolean {
   return category !== undefined && category !== "媒合信";
 }
 
-// 線上諮詢／通訊諮商的信固定把機構信箱放在「收件者」（心理師與個案仍在密件副本），
-// 讓機構信箱保有每次預約的寄件紀錄。
-const FIXED_TO_BY_CATEGORY: Record<string, string[]> = {
-  線上諮詢預約確認信: ["mail@jcf.org.tw"],
-  通訊諮商預約確認信: ["mail@jcf.org.tw"],
+// 固定加入的收件者／密件副本（心理師與個案的信箱另外依 usesBcc 處理）。
+// 線上諮詢／通訊諮商固定把機構信箱放在收件者，讓機構信箱保有每次預約的紀錄；
+// 通訊諮商「助人」（社會局助人者方案）改由專案信箱收件，機構信箱改放密件副本。
+// 先比對「類別/方案」，沒有再比對類別。
+interface FixedRecipients {
+  to: string[];
+  bcc: string[];
+}
+
+const FIXED_RECIPIENTS: Record<string, FixedRecipients> = {
+  "通訊諮商預約確認信/助人": { to: ["project@jcf.org.tw"], bcc: ["mail@jcf.org.tw"] },
+  線上諮詢預約確認信: { to: ["mail@jcf.org.tw"], bcc: [] },
+  通訊諮商預約確認信: { to: ["mail@jcf.org.tw"], bcc: [] },
 };
 
-function fixedToRecipients(category: string | undefined): string[] {
-  return (category && FIXED_TO_BY_CATEGORY[category]) || [];
+function fixedRecipients(template: TemplateItem | undefined): FixedRecipients {
+  if (!template) return { to: [], bcc: [] };
+  return (
+    FIXED_RECIPIENTS[`${template.category}/${template.variantLabel}`] ??
+    FIXED_RECIPIENTS[template.category] ?? { to: [], bcc: [] }
+  );
 }
 
 // 方案的顯示順序：一般 / 伴侶‧家庭 / 青壯 / 重大災害 / 公益 / EAP（EAP 放最後）。
@@ -386,9 +398,10 @@ export default function GenerateLetterForm({
 
     const recipientEmails = [showsTherapistEmail ? therapistEmail : "", caseEmail].filter((e) => e.trim());
     const routeToBcc = usesBcc(selectedTemplate?.category);
+    const fixed = fixedRecipients(selectedTemplate);
     const url = buildGmailComposeUrl({
-      to: [...fixedToRecipients(selectedTemplate?.category), ...(routeToBcc ? [] : recipientEmails)].join(","),
-      bcc: (routeToBcc ? recipientEmails : []).join(","),
+      to: [...fixed.to, ...(routeToBcc ? [] : recipientEmails)].join(","),
+      bcc: [...(routeToBcc ? recipientEmails : []), ...fixed.bcc].join(","),
       subject: result.subject,
     });
     window.open(url, "_blank");
@@ -577,8 +590,11 @@ export default function GenerateLetterForm({
             {usesBcc(selectedTemplate?.category) ? "密件副本 BCC" : "收件者"}：
             {[showsTherapistEmail ? therapistEmail : "", caseEmail].filter((e) => e.trim()).join("、") || "（尚未填寫）"}
           </p>
-          {fixedToRecipients(selectedTemplate?.category).length > 0 && (
-            <p>收件者（固定）：{fixedToRecipients(selectedTemplate?.category).join("、")}</p>
+          {fixedRecipients(selectedTemplate).to.length > 0 && (
+            <p>收件者（固定）：{fixedRecipients(selectedTemplate).to.join("、")}</p>
+          )}
+          {fixedRecipients(selectedTemplate).bcc.length > 0 && (
+            <p>密件副本（固定）：{fixedRecipients(selectedTemplate).bcc.join("、")}</p>
           )}
           <div dangerouslySetInnerHTML={{ __html: result.html }} />
           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
