@@ -149,7 +149,8 @@ function CaseRefPicker({
   const surname = fullName.slice(0, 1);
   const givenName = fullName.slice(1);
   // 姓氏一律取第一個字，複姓（如歐陽）不會被正確拆開，需要操作者自行判斷。
-  const options = givenName ? [`${surname}先生`, `${surname}小姐`, givenName] : [];
+  // 先生／小姐／名字，最後一個選項保留全名（例如對方偏好以全名稱呼）。
+  const options = givenName ? [`${surname}先生`, `${surname}小姐`, givenName, fullName] : [];
 
   return (
     <>
