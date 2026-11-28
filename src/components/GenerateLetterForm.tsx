@@ -221,10 +221,13 @@ const FIXED_RECIPIENTS: Record<string, FixedRecipients> = {
 
 function fixedRecipients(template: TemplateItem | undefined): FixedRecipients {
   if (!template) return { to: [], bcc: [] };
-  return (
-    FIXED_RECIPIENTS[`${template.category}/${template.variantLabel}`] ??
-    FIXED_RECIPIENTS[template.category] ?? { to: [], bcc: [] }
-  );
+  const exact = FIXED_RECIPIENTS[`${template.category}/${template.variantLabel}`];
+  if (exact) return exact;
+  // 第一次就線上的準備信（方案名稱含「（線上）」，例如「EAP-平境（線上）」）比照線上諮詢。
+  if (template.category === "準備信" && template.variantLabel.includes("（線上）")) {
+    return FIXED_RECIPIENTS["線上諮詢預約確認信"];
+  }
+  return FIXED_RECIPIENTS[template.category] ?? { to: [], bcc: [] };
 }
 
 // 方案的顯示順序：一般 / 伴侶‧家庭 / 青壯 / 重大災害 / 公益 / EAP（EAP 放最後）。
