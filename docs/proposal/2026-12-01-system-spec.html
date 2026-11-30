@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>營運管理平台系統規格書</title>
+<style>
+  body { font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif; font-size: 12pt; line-height: 1.6; color: #000; background: #fff; max-width: 900px; margin: 24px auto; padding: 0 16px; }
+  h1 { font-size: 20pt; text-align: center; margin-bottom: 4px; }
+  h2 { font-size: 15pt; border-bottom: 1px solid #000; padding-bottom: 2px; margin-top: 28px; }
+  h3 { font-size: 13pt; margin-top: 18px; }
+  p.meta { text-align: center; margin-top: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; }
+  th, td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; text-align: left; font-size: 11pt; }
+  th { background: #e7e6e6; }
+  td.c { text-align: center; white-space: nowrap; }
+  .note { font-size: 10.5pt; }
+</style>
+</head>
+<body>
+
+<h1>加惠心理諮商　營運管理平台<br>系統規格書（草案）</h1>
+<p class="meta">版本 0.1　｜　日期：2026 年 12 月 1 日</p>
+
+<h2>一、背景與目標</h2>
+<p>目前診所的營運資料分散在 Google 文件、Trello 與紙本收據中，存在以下問題：</p>
+<ul>
+  <li>難以細分誰能看什麼資料。</li>
+  <li>無法追查誰看過或修改過資料。</li>
+  <li>人員離職時，不容易完整收回權限。</li>
+  <li>收據需要人工逐筆填寫。</li>
+</ul>
+<p>本系統的目標，是把個案、排程、出席、收據、心理師與報表整合到同一套系統，<strong>並把資料保存在診所自有的設備上</strong>。</p>
+<p>已上線的「信件產生器」（媒合信、準備信、線上諮詢、通訊諮商等信件的自動產生）會整合進本系統。</p>
+
+<h2>二、系統架構</h2>
+<table>
+  <tr><th style="width:22%">項目</th><th>說明</th></tr>
+  <tr><td>主機</td><td>放在診所內的 NAS（網路儲存主機），全部資料都存放在這台機器上，不放在雲端。</td></tr>
+  <tr><td>診所內使用</td><td>連上診所的員工 Wi-Fi 後，仍需要用個人帳號登入；能使用哪些功能、看到哪些資料，依角色而定（例如心理師只看得到自己的資料）。</td></tr>
+  <tr><td>從診所外使用</td><td>行政與心理師用瀏覽器打開系統網址，先通過 Cloudflare Access 的身分確認（email 驗證碼或 Google 登入），再登入系統本身。不需要安裝任何軟體。</td></tr>
+  <tr><td>諮商紀錄</td><td><strong>只能在診所內網使用</strong>，從外部完全無法存取，比照紙本紀錄鎖在所內的做法。紀錄資料不會經過任何第三方。</td></tr>
+  <tr><td>對外連線方式</td><td>NAS 不對網路開放任何連接埠，外界無法直接連到主機。外部連線經由 Cloudflare Tunnel 轉送；諮商紀錄與資料匯出功能不開放給外部連線。</td></tr>
+</table>
+
+<h2>三、使用者角色與權限</h2>
+<table>
+  <tr><th style="width:16%">角色</th><th>可以做的事</th><th style="width:26%">從診所外連線</th></tr>
+  <tr><td>行政</td><td>個案、進案、排程、出席、收據、值班儀表板、信件產生、心理師資料維護</td><td>可以（諮商紀錄與匯出除外）</td></tr>
+  <tr><td>心理師</td><td>查詢自己的班表（不含個案資料）、查詢自己的抽成、新增與查詢自己的諮商紀錄</td><td>可以查班表與抽成；諮商紀錄只能在診所內使用</td></tr>
+  <tr><td>財務管理者</td><td>營收、抽成結算等金額報表與匯出</td><td>可以查看；匯出只能在診所內</td></tr>
+</table>
+<p class="note">每位使用者都有個人帳號與密碼。每位心理師的諮商紀錄各自獨立，彼此看不到。</p>
+
+<h2>四、功能規格</h2>
+<p class="note">「外部」欄表示能否從診所外使用。</p>
+
+<h3>（一）行政核心</h3>
+<table>
+  <tr><th style="width:6%">編號</th><th style="width:20%">功能</th><th>說明</th><th style="width:10%">外部</th></tr>
+  <tr><td class="c">1</td><td>方案設定</td><td>方案名稱、預設收費、時長、抽成規則（固定堂費、固定比例、階梯級距三種計算方式）；可依心理師或個案類型個別調整；方案可停用。</td><td class="c">可</td></tr>
+  <tr><td class="c">2</td><td>個案資料庫</td><td>建檔、狀態（待排 → 治療中 → 已結案）、搜尋與篩選。</td><td class="c">可</td></tr>
+  <tr><td class="c">3</td><td>進案建檔</td><td>先沿用現有的 Google 表單並匯入系統；之後改為系統自製的表單。</td><td class="c">可</td></tr>
+  <tr><td class="c">4</td><td>進案待辦清單</td><td>每位個案進案時要完成的事項與完成狀態。</td><td class="c">可</td></tr>
+  <tr><td class="c">5</td><td>排程管理</td><td>單次預約；登記時自動檢查心理師可服務時段與諮商室是否衝突。</td><td class="c">可</td></tr>
+  <tr><td class="c">6</td><td>出席登記</td><td>由行政登記已到、未到、請假、改期；改期會保留原時段紀錄。</td><td class="c">可</td></tr>
+  <tr><td class="c">7</td><td>收據系統</td><td>取代紙本收據。連號收據，作廢或修改都留下紀錄；內建填寫規則，讓行政照著填寫。付款方式為現金與匯款。細節待與會計師討論。</td><td class="c">可</td></tr>
+  <tr><td class="c">8</td><td>值班儀表板</td><td>今日場次總覽與待辦提醒。</td><td class="c">可</td></tr>
+  <tr><td class="c">9</td><td>信件產生器整合</td><td>從個案或排程一鍵帶入信件模板，不用再手動輸入。</td><td class="c">可</td></tr>
+  <tr><td class="c">10</td><td>心理師資料管理</td><td>可服務時段、擅長方案、預設抽成比例。</td><td class="c">可</td></tr>
+</table>
+
+<h3>（二）心理師使用</h3>
+<table>
+  <tr><th style="width:6%">編號</th><th style="width:20%">功能</th><th>說明</th><th style="width:10%">外部</th></tr>
+  <tr><td class="c">11</td><td>登入與權限</td><td>個人帳號密碼；依角色限制可看的資料。</td><td class="c">—</td></tr>
+  <tr><td class="c">12</td><td>班表查詢</td><td>只看得到自己的時段，不含個案資料。</td><td class="c">可</td></tr>
+  <tr><td class="c">13</td><td>諮商紀錄</td><td>可以打字，或上傳照片（可以從手機相簿選擇）。心理師可以新增、查詢自己的紀錄；要更新時上傳新的版本，<strong>舊版本會保留，不會被蓋過</strong>（配合心理師法紀錄至少保存十年的規定）。</td><td class="c"><strong>不可</strong></td></tr>
+  <tr><td class="c">14</td><td>抽成查詢</td><td>查詢自己當月、每次的抽成金額。</td><td class="c">可</td></tr>
+</table>
+
+<h3>（三）管理報表（限主管與財務權限）</h3>
+<table>
+  <tr><th style="width:6%">編號</th><th style="width:20%">功能</th><th>說明</th><th style="width:10%">外部</th></tr>
+  <tr><td class="c">15</td><td>營收總覽</td><td>當月與當季收入、各方案佔比、應收未收。</td><td class="c">可</td></tr>
+  <tr><td class="c">16</td><td>抽成結算報表</td><td>依規則自動算出每位心理師的應領金額，可以匯出。扣繳稅額與二代健保補充保費是否由系統計算，待與會計師確認。</td><td class="c">查看可<br>匯出不可</td></tr>
+  <tr><td class="c">17</td><td>心理師產能</td><td>每位心理師的個案量、時段滿載程度。</td><td class="c">可</td></tr>
+  <tr><td class="c">18</td><td>方案成效</td><td>進案量、完成率、流失率。</td><td class="c">可</td></tr>
+</table>
+
+<h3>（四）合規與資安</h3>
+<table>
+  <tr><th style="width:6%">編號</th><th style="width:20%">功能</th><th>說明</th></tr>
+  <tr><td class="c">19</td><td>存取稽核紀錄</td><td>記錄誰在什麼時候查看、修改、匯出、刪除了哪筆資料；紀錄只能新增，任何人都不能修改或刪除。</td></tr>
+  <tr><td class="c">20</td><td>個資更正與刪除</td><td>個案依個資法要求更正或刪除資料時的處理流程；必須兼顧紀錄十年保存的義務。</td></tr>
+  <tr><td class="c">21</td><td>內外網分流</td><td>系統自動判斷連線來自診所內或外部；外部連線看不到諮商紀錄，也不能匯出。</td></tr>
+  <tr><td class="c">22</td><td>帳號管理</td><td>建立與停用帳號、強制登出、閒置自動登出；人員離職時可以一次停用。</td></tr>
+</table>
+
+<h2>五、資訊安全設計</h2>
+<h3>（一）設計原則</h3>
+<ol>
+  <li><strong>資料留在診所內</strong>：所有資料存放在診所自有的 NAS 上，NAS 不對網路開放任何連接埠。</li>
+  <li><strong>諮商紀錄只能在診所內使用</strong>，由三道關卡把關：
+    <ul>
+      <li>諮商紀錄功能完全不開放給外部連線。</li>
+      <li>系統自動判斷連線來源，外部連線一律擋在紀錄之外。</li>
+      <li>依角色限制權限。</li>
+    </ul>
+  </li>
+  <li><strong>最小權限</strong>：每個人只看得到工作需要的資料；金額資料另設財務權限。</li>
+  <li><strong>留下紀錄、可以追查</strong>：查看、修改、匯出都會記錄。</li>
+  <li><strong>可以復原</strong>：雙硬碟鏡像、無法被刪除的定期快照、加密的異地備份，並定期演練還原。</li>
+</ol>
+<p>完整的風險清單（共 42 項）與應對措施，見<strong>附錄</strong>。</p>
+
+<h3>（二）無法以技術完全消除、需要主管知情並接受的風險</h3>
+<ol>
+  <li>從外部使用時，畫面上的資料（個案姓名、班表、收據等，<strong>不含諮商紀錄</strong>）會經過 Cloudflare 的伺服器轉送；而且目前的個案同意書沒有涵蓋第三方處理。</li>
+  <li>行政與心理師在家使用的電腦、手機，安全性只能靠使用規範。</li>
+  <li>心理師手機上的紀錄照片，由心理師自行負責保管。</li>
+  <li>內部人員出於好奇查看資料，只能靠權限限制與事後追查。</li>
+  <li>預約資料是否屬於個資法的特種個資、資料外洩時的通報義務等法律問題，尚未有確定答案。</li>
+</ol>
+
+<h3>（三）需要主管決定的事項</h3>
+<p>是否接受「從外部使用時，諮商紀錄以外的資料（個案姓名、班表、收據等）會經過 Cloudflare 的伺服器轉送」。</p>
+
+<h2>六、預估開發時間</h2>
+<p>約半年。</p>
+
+<h2>七、預估費用</h2>
+<h3>（一）一次性硬體</h3>
+<table>
+  <tr><th>項目</th><th style="width:30%">約略價格（新台幣）</th></tr>
+  <tr><td>雙槽 NAS 主機（例如 Synology DS224+）</td><td class="c">11,000–13,000</td></tr>
+  <tr><td>NAS 專用硬碟 × 2（鏡像備援）</td><td class="c">6,000–8,000</td></tr>
+  <tr><td>UPS 不斷電系統</td><td class="c">3,000–5,000</td></tr>
+  <tr><td>異地備份用外接硬碟</td><td class="c">2,500–3,500</td></tr>
+  <tr><th>合計</th><th class="c">約 22,500–29,500</th></tr>
+</table>
+<h3>（二）每年固定支出</h3>
+<table>
+  <tr><th>項目</th><th style="width:30%">約略價格</th></tr>
+  <tr><td>網域名稱</td><td class="c">約 NT$350／年</td></tr>
+  <tr><td>Cloudflare Zero Trust（外部連線的身分確認）</td><td class="c">免費（50 人以內）</td></tr>
+</table>
+<p class="note">
+  說明：<br>
+  （1）目前預估需要外部連線的使用者少於免費方案 50 人的上限。<br>
+  （2）硬體價格以購買時的行情為準。<br>
+  （3）開發費用另行討論。
+</p>
+
+<h2>八、待確認事項</h2>
+<table>
+  <tr><th style="width:6%">編號</th><th>事項</th><th style="width:20%">確認對象</th></tr>
+  <tr><td class="c">1</td><td>個案建檔需要的欄位清單</td><td>主管</td></tr>
+  <tr><td class="c">2</td><td>個案換心理師、或同時參加多個方案時的資料處理方式（例如：新的心理師能不能看到之前的紀錄）</td><td>主管</td></tr>
+  <tr><td class="c">3</td><td>收據的填寫規則；抽成的扣繳稅額與二代健保補充保費處理方式</td><td>會計師</td></tr>
+  <tr><td class="c">4</td><td>個資更正與刪除的處理流程</td><td>主管</td></tr>
+  <tr><td class="c">5</td><td>第五節（三）的資安決定事項</td><td>主管</td></tr>
+</table>
+
+<h2>附錄：資訊安全風險清單</h2>
+<p class="note">嚴重度：高＝發生時可能造成個案資料大量外洩或資料全失；中＝部分外洩或服務中斷；低＝影響有限。</p>
+
+<h3>A. 外部連線</h3>
+<table>
+  <tr><th style="width:6%">編號</th><th style="width:30%">風險</th><th style="width:7%">嚴重度</th><th>應對措施</th></tr>
+  <tr><td class="c">A1</td><td>從外部使用時，Cloudflare 技術上看得到畫面上的資料（諮商紀錄除外）</td><td class="c">中</td><td>諮商紀錄不經過 Cloudflare；設定頁面不被快取，資料不會存放在 Cloudflare；主管知情並同意</td></tr>
+  <tr><td class="c">A2</td><td>跨境傳輸與委外處理疑慮；現有個案同意書沒有涵蓋第三方處理</td><td class="c">高</td><td>主管知情並接受；如果無法接受，改用全程加密的 VPN 方案</td></tr>
+  <tr><td class="c">A3</td><td>Access 名單設定錯誤</td><td class="c">高</td><td>預設全部拒絕、只允許逐一列出的 email；上線前實際測試；系統驗證 Access 簽章；每季複查</td></tr>
+  <tr><td class="c">A4</td><td>轉送範圍設定錯誤，開放了不該開放的功能</td><td class="c">高</td><td>諮商紀錄、匯出與 NAS 管理功能都不開放給外部連線；系統另外依連線來源阻擋；上線前從外部逐項測試</td></tr>
+  <tr><td class="c">A5</td><td>行政或心理師的 email 帳號被盜</td><td class="c">中</td><td>email 必須開啟兩步驟驗證；之後還要再登入系統帳號密碼；驗證有效期限 8–24 小時</td></tr>
+  <tr><td class="c">A6</td><td>釣魚網站騙取驗證碼</td><td class="c">中</td><td>教育訓練：只從書籤進入；騙到驗證碼仍需要系統密碼</td></tr>
+  <tr><td class="c">A7</td><td>Cloudflare 管理帳號被盜</td><td class="c">高</td><td>兩步驟驗證（建議使用實體安全金鑰）；管理員最少化；帳號屬於診所</td></tr>
+  <tr><td class="c">A8</td><td>Cloudflare 故障或調整服務</td><td class="c">低</td><td>診所內不受影響；事先準備改用 VPN 的備案</td></tr>
+  <tr><td class="c">A9</td><td>Cloudflare 免費方案的存取紀錄只保留 24 小時</td><td class="c">低</td><td>由系統自己的稽核紀錄長期保存</td></tr>
+  <tr><td class="c">A10</td><td>網域過期或被搶註</td><td class="c">低</td><td>以診所名義註冊，設定自動續約</td></tr>
+  <tr><td class="c">A11</td><td>使用人數超過免費方案上限，費用大幅增加</td><td class="c">中</td><td>只加入確實需要從外部連線的人；定期清理名單</td></tr>
+</table>
+
+<h3>B. 行政與心理師的遠端裝置</h3>
+<table>
+  <tr><th style="width:6%">編號</th><th style="width:30%">風險</th><th style="width:7%">嚴重度</th><th>應對措施</th></tr>
+  <tr><td class="c">B1</td><td>家用電腦中毒，或與家人共用</td><td class="c">中</td><td>使用規範；閒置自動登出；外部連線本來就碰不到諮商紀錄</td></tr>
+  <tr><td class="c">B2</td><td>手機或筆電遺失時，登入狀態還有效</td><td class="c">中</td><td>立即撤銷驗證並強制登出；驗證有效期限短</td></tr>
+  <tr><td class="c">B3</td><td>資料被下載或截圖留在家中</td><td class="c">中</td><td>匯出、列印只限診所內；匯出動作記錄在稽核紀錄；使用規範</td></tr>
+</table>
+
+<h3>C. 診所內網</h3>
+<table>
+  <tr><th style="width:6%">編號</th><th style="width:30%">風險</th><th style="width:7%">嚴重度</th><th>應對措施</th></tr>
+  <tr><td class="c">C1</td><td>個案或訪客連到員工 Wi-Fi。系統雖然需要登入，但對方可以直接攻擊 NAS 的其他服務、在內網嘗試猜密碼，「只限內網」這道關卡也會失效</td><td class="c">中</td><td>員工與訪客 Wi-Fi 分開；NAS 只接受員工網路的連線；登入失敗太多次就鎖定</td></tr>
+  <tr><td class="c">C2</td><td>Wi-Fi 密碼外流，或離職人員還記得密碼</td><td class="c">中</td><td>使用 WPA2／WPA3；有人離職時和定期更換密碼；連上 Wi-Fi 後仍需要系統帳號</td></tr>
+  <tr><td class="c">C3</td><td>內網連線被攔截</td><td class="c">高</td><td>內網也一律使用 HTTPS 加密</td></tr>
+  <tr><td class="c">C4</td><td>心理師的個人手機中毒，又連在內網上</td><td class="c">中</td><td>NAS 只開放必要的服務；管理介面只允許特定電腦連線</td></tr>
+  <tr><td class="c">C5</td><td>手寫紀錄的照片留在心理師手機或雲端相簿</td><td class="c">高</td><td>由心理師自行負責保管；規範建議上傳後刪除照片，並關閉相簿的雲端同步</td></tr>
+  <tr><td class="c">C6</td><td>診所公用電腦沒有登出</td><td class="c">中</td><td>每人個別帳號；閒置自動登出；稽核紀錄可以追查</td></tr>
+</table>
+
+<h3>D. 系統程式</h3>
+<table>
+  <tr><th style="width:6%">編號</th><th style="width:30%">風險</th><th style="width:7%">嚴重度</th><th>應對措施</th></tr>
+  <tr><td class="c">D1</td><td>權限設計錯誤，看到不屬於自己的資料（實務上最可能發生的外洩）</td><td class="c">高</td><td>權限檢查集中在同一處；每個讀取資料的功能都有自動化測試</td></tr>
+  <tr><td class="c">D2</td><td>密碼太弱或被暴力猜測</td><td class="c">中</td><td>密碼最低長度；連續失敗後鎖定；密碼加密儲存；財務帳號加上兩步驟驗證</td></tr>
+  <tr><td class="c">D3</td><td>常見網頁漏洞</td><td class="c">中</td><td>採用框架內建的防護；上傳檔案檢查類型與大小，必須通過權限檢查才能讀取</td></tr>
+  <tr><td class="c">D4</td><td>第三方套件有漏洞</td><td class="c">中</td><td>鎖定版本、定期檢查、減少使用的套件</td></tr>
+  <tr><td class="c">D5</td><td>稽核紀錄被竄改</td><td class="c">中</td><td>紀錄只能新增，不能修改或刪除；納入備份</td></tr>
+  <tr><td class="c">D6</td><td>系統密鑰外流</td><td class="c">中</td><td>只存放在 NAS 上，不放進程式碼庫；程式不以最高權限執行</td></tr>
+  <tr><td class="c">D7</td><td>諮商紀錄被覆蓋或誤刪</td><td class="c">高</td><td>只能新增版本，舊版本保留，任何人都無法覆寫或刪除</td></tr>
+</table>
+
+<h3>E. NAS 主機與資料</h3>
+<table>
+  <tr><th style="width:6%">編號</th><th style="width:30%">風險</th><th style="width:7%">嚴重度</th><th>應對措施</th></tr>
+  <tr><td class="c">E1</td><td>勒索病毒</td><td class="c">高</td><td>不開放任何對外的連接埠；關閉不需要的服務；自動安全更新；無法被刪除的快照；異地備份</td></tr>
+  <tr><td class="c">E2</td><td>NAS 管理員帳號被盜</td><td class="c">高</td><td>停用預設帳號；兩步驟驗證；管理介面只限特定電腦使用</td></tr>
+  <tr><td class="c">E3</td><td>NAS 整台被偷</td><td class="c">高</td><td>放在上鎖的空間；磁碟加密</td></tr>
+  <tr><td class="c">E4</td><td>硬碟或硬體故障</td><td class="c">高</td><td>雙硬碟鏡像；定期快照；異地備份；每季演練還原</td></tr>
+  <tr><td class="c">E5</td><td>備份本身外流</td><td class="c">高</td><td>備份加密；加密金鑰由主管保管，與備份分開存放</td></tr>
+  <tr><td class="c">E6</td><td>停電造成資料損毀</td><td class="c">中</td><td>UPS 不斷電系統，斷電時自動安全關機；從快照還原</td></tr>
+  <tr><td class="c">E7</td><td>系統更新失敗</td><td class="c">中</td><td>更新前先建立快照；先在資料副本上測試</td></tr>
+</table>
+
+<h3>F. 人員與管理</h3>
+<table>
+  <tr><th style="width:6%">編號</th><th style="width:30%">風險</th><th style="width:7%">嚴重度</th><th>應對措施</th></tr>
+  <tr><td class="c">F1</td><td>內部人員查看不該看的資料</td><td class="c">中</td><td>最小權限；主管定期抽查稽核紀錄；工作規範明訂</td></tr>
+  <tr><td class="c">F2</td><td>人員離職後仍保有存取權</td><td class="c">高</td><td>離職當天依清單停用所有帳號，並更換 Wi-Fi 密碼</td></tr>
+  <tr><td class="c">F3</td><td>最高權限集中在開發者一人，人員異動時無人接手</td><td class="c">高</td><td>主管持有所有最高權限與加密金鑰；開發者使用授權帳號；撰寫交接文件</td></tr>
+  <tr><td class="c">F4</td><td>真實資料流到開發環境或 AI 工具</td><td class="c">高</td><td>真實資料永遠不離開 NAS；開發與測試只用虛構資料</td></tr>
+  <tr><td class="c">F5</td><td>程式碼庫帳號被盜，惡意程式被部署</td><td class="c">高</td><td>兩步驟驗證；不做自動部署，每次更新由人手動執行並檢視內容</td></tr>
+  <tr><td class="c">F6</td><td>資料外洩時沒有處理流程</td><td class="c">高</td><td>事先訂定處理流程：止血 → 保全證據 → 評估範圍 → 依個資法第 12 條通知當事人；通報義務的細節請律師確認</td></tr>
+</table>
+
+<h3>G. 從現行系統移轉</h3>
+<table>
+  <tr><th style="width:6%">編號</th><th style="width:30%">風險</th><th style="width:7%">嚴重度</th><th>應對措施</th></tr>
+  <tr><td class="c">G1</td><td>舊資料與共用連結仍留在 Google 文件或 Trello</td><td class="c">中</td><td>移轉完成後封存或刪除舊資料，收回所有共用連結</td></tr>
+  <tr><td class="c">G2</td><td>移轉過程中資料外流</td><td class="c">中</td><td>只在診所內的電腦作業；完成後刪除暫存檔</td></tr>
+</table>
+
+</body>
+</html>
