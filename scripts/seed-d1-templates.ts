@@ -21,7 +21,7 @@ async function main() {
   });
   const statements = templates.map(
     (t) =>
-      `INSERT INTO templates (id, category, variant_label, subject, body, required_fields, optional_fields, updated_at, updated_by) VALUES (${[
+      `INSERT INTO templates (id, category, variant_label, subject, body, required_fields, optional_fields, attachment_options, updated_at, updated_by) VALUES (${[
         t.id,
         t.category,
         t.variantLabel,
@@ -29,6 +29,7 @@ async function main() {
         t.body,
         t.requiredFields,
         t.optionalFields,
+        t.attachmentOptions,
         t.updatedAt.toISOString(),
         t.updatedBy.name,
       ]

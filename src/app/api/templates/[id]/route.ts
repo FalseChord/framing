@@ -11,6 +11,7 @@ function serializeTemplate(template: Template) {
     ...template,
     requiredFields: decodeRequiredFields(template.requiredFields),
     optionalFields: decodeRequiredFields(template.optionalFields),
+    attachmentOptions: decodeRequiredFields(template.attachmentOptions),
   };
 }
 
@@ -21,7 +22,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   const { id } = await params;
-  const { category, variantLabel, subject, body, requiredFields, optionalFields } = await request.json();
+  const { category, variantLabel, subject, body, requiredFields, optionalFields, attachmentOptions } = await request.json();
   if (!category || !subject || !body) {
     return NextResponse.json({ error: "類別、標題、內文為必填" }, { status: 400 });
   }
@@ -42,6 +43,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         body,
         requiredFields: encodeRequiredFields(declaredFields),
         optionalFields: encodeRequiredFields(declaredOptionalFields),
+        attachmentOptions: encodeRequiredFields(attachmentOptions ?? []),
         updatedById: session.userId,
       },
     });

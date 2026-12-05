@@ -13,6 +13,7 @@ export interface TemplateRecord {
   body: string;
   requiredFields: string[];
   optionalFields: string[];
+  attachmentOptions: string[];
   updatedAt: string;
   updatedBy: string;
 }
@@ -65,13 +66,14 @@ export async function handleTemplateApi(
     return json({ error: "尚未選擇操作者" }, 401);
   }
 
-  const { category, variantLabel, subject, body, requiredFields, optionalFields } = (await request.json()) as {
+  const { category, variantLabel, subject, body, requiredFields, optionalFields, attachmentOptions } = (await request.json()) as {
     category?: string;
     variantLabel?: string;
     subject?: string;
     body?: string;
     requiredFields?: string[];
     optionalFields?: string[];
+    attachmentOptions?: string[];
   };
   if (!category || !subject || !body) {
     return json({ error: "類別、標題、內文為必填" }, 400);
@@ -87,6 +89,7 @@ export async function handleTemplateApi(
     requiredFields: declaredFields,
     // Only fields the template actually declares can be optional.
     optionalFields: (optionalFields ?? []).filter((f) => declaredFields.includes(f)),
+    attachmentOptions: (attachmentOptions ?? []).map((a) => a.trim()).filter((a) => a.length > 0),
     updatedAt: now().toISOString(),
     updatedBy: operator,
   };
@@ -121,6 +124,7 @@ interface TemplateRow {
   body: string;
   required_fields: string;
   optional_fields: string;
+  attachment_options: string;
   updated_at: string;
   updated_by: string;
 }
@@ -144,6 +148,7 @@ export function d1TemplateStore(db: D1Like): TemplateStore {
         body: row.body,
         requiredFields: decodeRequiredFields(row.required_fields),
         optionalFields: decodeRequiredFields(row.optional_fields),
+        attachmentOptions: decodeRequiredFields(row.attachment_options),
         updatedAt: row.updated_at,
         updatedBy: row.updated_by,
       }));
@@ -152,9 +157,9 @@ export function d1TemplateStore(db: D1Like): TemplateStore {
       try {
         await db
           .prepare(
-            "INSERT INTO templates (id, category, variant_label, subject, body, required_fields, optional_fields, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            "INSERT INTO templates (id, category, variant_label, subject, body, required_fields, optional_fields, attachment_options, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
           )
-          .bind(r.id, r.category, r.variantLabel, r.subject, r.body, encodeRequiredFields(r.requiredFields), encodeRequiredFields(r.optionalFields), r.updatedAt, r.updatedBy)
+          .bind(r.id, r.category, r.variantLabel, r.subject, r.body, encodeRequiredFields(r.requiredFields), encodeRequiredFields(r.optionalFields), encodeRequiredFields(r.attachmentOptions), r.updatedAt, r.updatedBy)
           .run();
         return "ok";
       } catch (err) {
@@ -166,9 +171,9 @@ export function d1TemplateStore(db: D1Like): TemplateStore {
       try {
         const { meta } = await db
           .prepare(
-            "UPDATE templates SET category = ?, variant_label = ?, subject = ?, body = ?, required_fields = ?, optional_fields = ?, updated_at = ?, updated_by = ? WHERE id = ?"
+            "UPDATE templates SET category = ?, variant_label = ?, subject = ?, body = ?, required_fields = ?, optional_fields = ?, attachment_options = ?, updated_at = ?, updated_by = ? WHERE id = ?"
           )
-          .bind(r.category, r.variantLabel, r.subject, r.body, encodeRequiredFields(r.requiredFields), encodeRequiredFields(r.optionalFields), r.updatedAt, r.updatedBy, r.id)
+          .bind(r.category, r.variantLabel, r.subject, r.body, encodeRequiredFields(r.requiredFields), encodeRequiredFields(r.optionalFields), encodeRequiredFields(r.attachmentOptions), r.updatedAt, r.updatedBy, r.id)
           .run();
         return meta.changes === 0 ? "not_found" : "ok";
       } catch (err) {

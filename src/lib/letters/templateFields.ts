@@ -1,4 +1,6 @@
-const STANDARD_FIELDS = ["caseRef", "therapistName", "sessionDate"];
+// attachmentList is derived by the form from the template's attachmentOptions,
+// never declared in requiredFields.
+const STANDARD_FIELDS = ["caseRef", "therapistName", "sessionDate", "attachmentList"];
 const HANDLEBARS_KEYWORDS = ["if", "else", "each", "eq", "unless", "this"];
 
 export function findUndeclaredFields(body: string, requiredFields: string[]): string[] {

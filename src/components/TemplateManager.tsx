@@ -11,6 +11,7 @@ interface TemplateItem {
   body: string;
   requiredFields: string[];
   optionalFields: string[];
+  attachmentOptions: string[];
 }
 
 interface FormState {
@@ -22,6 +23,7 @@ interface FormState {
   body: string;
   requiredFieldsText: string;
   optionalFieldsText: string;
+  attachmentOptionsText: string;
 }
 
 const EMPTY_FORM: FormState = {
@@ -33,6 +35,7 @@ const EMPTY_FORM: FormState = {
   body: "",
   requiredFieldsText: "",
   optionalFieldsText: "",
+  attachmentOptionsText: "",
 };
 
 function splitFieldList(text: string): string[] {
@@ -75,6 +78,7 @@ export default function TemplateManager({ requestHeaders = {} }: { requestHeader
       body: t.body,
       requiredFieldsText: t.requiredFields.join(", "),
       optionalFieldsText: t.optionalFields.join(", "),
+      attachmentOptionsText: (t.attachmentOptions ?? []).join("\n"),
     });
     setWarning([]);
     setError("");
@@ -108,6 +112,10 @@ export default function TemplateManager({ requestHeaders = {} }: { requestHeader
 
     const requiredFields = splitFieldList(form.requiredFieldsText);
     const optionalFields = splitFieldList(form.optionalFieldsText);
+    const attachmentOptions = form.attachmentOptionsText
+      .split("\n")
+      .map((a) => a.trim())
+      .filter((a) => a.length > 0);
 
     const url = form.id ? `/api/templates/${form.id}` : "/api/templates";
     const method = form.id ? "PUT" : "POST";
@@ -122,6 +130,7 @@ export default function TemplateManager({ requestHeaders = {} }: { requestHeader
         body: form.body,
         requiredFields,
         optionalFields,
+        attachmentOptions,
       }),
     });
     const data = await res.json();
@@ -237,6 +246,17 @@ export default function TemplateManager({ requestHeaders = {} }: { requestHeader
                   onChange={(e) => setForm({ ...form, optionalFieldsText: e.target.value })}
                 />
               </label>
+              <label>
+                第一次預約可附上的同意書（一行一份，依序編號；產生信件時預設全部勾選，可取消）
+                <textarea
+                  value={form.attachmentOptionsText}
+                  onChange={(e) => setForm({ ...form, attachmentOptionsText: e.target.value })}
+                  rows={4}
+                />
+              </label>
+              <p>
+                附件語法：<code>[有附件]...[/有附件]</code>、<code>[無附件]...[/無附件]</code>，清單請用 <code>{"{{attachmentList}}"}</code>
+              </p>
               {error && <p role="alert">{error}</p>}
               {savedMessage && <p>{savedMessage}</p>}
               <button type="submit" className="button button-primary">

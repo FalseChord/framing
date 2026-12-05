@@ -37,6 +37,9 @@ model Template {
   // Subset of requiredFields the form still shows but lets the operator leave
   // blank (rendered as empty). Same JSON-array encoding as requiredFields.
   optionalFields String   @default("[]")
+  // Consent forms the operator can attach on a first booking (JSON array of
+  // names, all ticked by default) — rendered as {{attachmentList}}.
+  attachmentOptions String @default("[]")
   updatedAt      DateTime @updatedAt
   updatedById    String
   updatedBy      User     @relation(fields: [updatedById], references: [id])

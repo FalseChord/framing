@@ -6,6 +6,7 @@ import { MandarinTraditional } from "flatpickr/dist/l10n/zh-tw.js";
 import "flatpickr/dist/flatpickr.min.css";
 import { buildGmailComposeUrl } from "@/lib/letters/gmailUrl";
 import { formatPaymentDeadline, formatSessionSlot, formatSessionSlots } from "@/lib/letters/dateFormat";
+import { formatAttachmentList } from "@/lib/letters/attachmentBlocks";
 
 export interface TemplateItem {
   id: string;
@@ -14,6 +15,8 @@ export interface TemplateItem {
   subject: string;
   requiredFields: string[];
   optionalFields: string[];
+  // Consent forms that can be attached on a first booking; empty = feature off.
+  attachmentOptions?: string[];
 }
 
 export interface TherapistItem {
@@ -265,6 +268,8 @@ export default function GenerateLetterForm({
   const [therapistEmail, setTherapistEmail] = useState("");
   const [caseEmail, setCaseEmail] = useState("");
   const [includeLine, setIncludeLine] = useState(false);
+  const [attachForms, setAttachForms] = useState(false);
+  const [selectedAttachments, setSelectedAttachments] = useState<string[]>([]);
   const [result, setResult] = useState<{ subject: string; html: string } | null>(null);
   const [copied, setCopied] = useState(false);
   // Shown next to the copy / Gmail buttons — the form's own error line sits far
@@ -289,6 +294,8 @@ export default function GenerateLetterForm({
     setSessionDateValue(makeEmptySlot(variantLabel));
     setSessionSlotValues([makeEmptySlot(variantLabel)]);
     setCaseEmail("");
+    setAttachForms(false);
+    setSelectedAttachments([]);
     setResult(null);
     setError("");
   }
@@ -335,6 +342,17 @@ export default function GenerateLetterForm({
 
     if (selectedTemplate.requiredFields.includes("sessionDate")) {
       fields.sessionDate = sessionDateValue.date ? formatSessionSlot(sessionDateValue) : "";
+    }
+    // First booking with consent forms attached: numbered list in template option
+    // order; the template's [有附件]/[無附件] blocks switch on whether it's empty.
+    const attachmentOptions = selectedTemplate.attachmentOptions ?? [];
+    if (attachForms) {
+      const chosen = attachmentOptions.filter((a) => selectedAttachments.includes(a));
+      if (chosen.length === 0) {
+        setError("已勾選「第一次預約，需附上同意書」，請至少選一份同意書，或取消勾選");
+        return;
+      }
+      fields.attachmentList = formatAttachmentList(chosen);
     }
     // Derived, never typed: always 24h after the session start (needs sessionDate).
     if (selectedTemplate.requiredFields.includes("paymentDeadline")) {
@@ -556,6 +574,41 @@ export default function GenerateLetterForm({
             </label>
           );
         })}
+
+        {selectedTemplate && (selectedTemplate.attachmentOptions ?? []).length > 0 && (
+          <fieldset>
+            <legend>附件同意書</legend>
+            <label style={{ display: "inline-flex", alignItems: "center", width: "auto", margin: 0 }}>
+              <input
+                type="checkbox"
+                checked={attachForms}
+                onChange={(e) => {
+                  setAttachForms(e.target.checked);
+                  // Every form ticked by default; untick the ones a returning client already signed.
+                  setSelectedAttachments(e.target.checked ? [...(selectedTemplate.attachmentOptions ?? [])] : []);
+                }}
+                style={{ display: "inline-block", width: "auto", margin: "0 8px 0 0" }}
+              />
+              第一次預約，需附上同意書
+            </label>
+            {attachForms &&
+              (selectedTemplate.attachmentOptions ?? []).map((name) => (
+                <label key={name} style={{ display: "flex", alignItems: "flex-start", fontWeight: "normal", margin: "4px 0 0 24px" }}>
+                  <input
+                    type="checkbox"
+                    checked={selectedAttachments.includes(name)}
+                    onChange={(e) =>
+                      setSelectedAttachments((prev) =>
+                        e.target.checked ? [...prev, name] : prev.filter((n) => n !== name)
+                      )
+                    }
+                    style={{ display: "inline-block", width: "auto", margin: "4px 8px 0 0" }}
+                  />
+                  {name}
+                </label>
+              ))}
+          </fieldset>
+        )}
 
         {selectedTemplate && (
           <fieldset>

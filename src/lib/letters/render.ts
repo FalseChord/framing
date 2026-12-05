@@ -1,5 +1,6 @@
 import Handlebars from "handlebars";
 import { resolveSlotBlocks } from "./slotBlocks";
+import { resolveAttachmentBlocks } from "./attachmentBlocks";
 
 export interface RenderInput {
   templateBody: string;
@@ -29,7 +30,10 @@ export function renderLetter(input: RenderInput): string {
     throw new MissingFieldsError(missing);
   }
 
-  const text = resolveSlotBlocks(input.templateBody, input.slotCount ?? -1);
+  const text = resolveAttachmentBlocks(
+    resolveSlotBlocks(input.templateBody, input.slotCount ?? -1),
+    Boolean(input.fields.attachmentList?.trim())
+  );
 
   const compiled = Handlebars.compile(text, { noEscape: true });
   return compiled(input.fields);
