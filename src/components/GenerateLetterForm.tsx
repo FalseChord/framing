@@ -191,9 +191,17 @@ interface SlotFormState {
   durationMinutes: number;
 }
 
-// 伴侶/家庭方案預設 80 分鐘，其他所有方案預設 50 分鐘 —— 只是預設值，操作者仍可自行修改。
+// 各方案的預設時長；沒列在這裡的一律 50 分鐘 —— 只是預設值，操作者仍可自行修改。
+// 實習生「個別化心理測驗與牌卡探索服務」一次完成為 100 分鐘（測驗分兩次時，第一次 50 分鐘）。
+const DEFAULT_DURATION_BY_VARIANT: Record<string, number> = {
+  "伴侶/家庭": 80,
+  "探索－牌卡": 100,
+  "探索－測驗": 100,
+  "探索（一次完成）": 100,
+};
+
 function getDefaultDurationMinutes(variantLabel: string | undefined): number {
-  return variantLabel === "伴侶/家庭" ? 80 : 50;
+  return (variantLabel && DEFAULT_DURATION_BY_VARIANT[variantLabel]) || 50;
 }
 
 function makeEmptySlot(variantLabel: string | undefined): SlotFormState {
