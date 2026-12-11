@@ -1,0 +1,16 @@
+{
+  "language": "Traditional Chinese (Taiwan)",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/zh-reply-check.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
