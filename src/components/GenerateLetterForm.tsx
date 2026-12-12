@@ -211,8 +211,11 @@ function makeEmptySlot(variantLabel: string | undefined): SlotFormState {
 // 媒合信不用密件副本、也不寄給心理師（雙方本來就會互相聯繫），其他信件類別
 // 一律用密件副本 BCC 寄給心理師與個案，避免多位收件者互看到彼此的信箱。
 // 這兩件事目前剛好是同一個條件，所以共用同一個函式。
+// 實習諮詢時間確認信比照媒合信：只是詢問時間，直接寄給個案（收件者），不放心理師。
+const TO_CASE_ONLY_CATEGORIES = ["媒合信", "實習諮詢時間確認信"];
+
 function usesBcc(category: string | undefined): boolean {
-  return category !== undefined && category !== "媒合信";
+  return category !== undefined && !TO_CASE_ONLY_CATEGORIES.includes(category);
 }
 
 // 固定加入的收件者／密件副本（心理師與個案的信箱另外依 usesBcc 處理）。
