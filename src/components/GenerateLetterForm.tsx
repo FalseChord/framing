@@ -288,7 +288,8 @@ export default function GenerateLetterForm({
   // 實習生方案的信（類別名稱以「實習」開頭）較少用，排在最後並以小字顯示。
   const isMinorCategory = (c: string) => c.startsWith("實習");
   const categories = Array.from(new Set(templates.map((t) => t.category))).sort(
-    (a, b) => Number(isMinorCategory(a)) - Number(isMinorCategory(b)) || a.localeCompare(b)
+    // Same code-point order as the previous plain .sort() for everything else.
+    (a, b) => Number(isMinorCategory(a)) - Number(isMinorCategory(b)) || (a < b ? -1 : a > b ? 1 : 0)
   );
   const categoryVariants = sortVariants(templates.filter((t) => t.category === category));
   const showVariantPicker = categoryVariants.length > 1;
