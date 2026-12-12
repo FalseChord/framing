@@ -115,7 +115,7 @@ function RadioGroup({
   onChange,
 }: {
   name: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; minor?: boolean }[];
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -132,7 +132,7 @@ function RadioGroup({
             required
             style={{ display: "inline-block", width: "auto", margin: "0 4px 0 0" }}
           />
-          {opt.label}
+          {opt.minor ? <span style={{ fontSize: "0.85em", color: "var(--color-text-muted)" }}>{opt.label}</span> : opt.label}
         </label>
       ))}
     </div>
@@ -285,7 +285,11 @@ export default function GenerateLetterForm({
   const [actionError, setActionError] = useState("");
   const [error, setError] = useState("");
 
-  const categories = Array.from(new Set(templates.map((t) => t.category))).sort();
+  // 實習生方案的信（類別名稱以「實習」開頭）較少用，排在最後並以小字顯示。
+  const isMinorCategory = (c: string) => c.startsWith("實習");
+  const categories = Array.from(new Set(templates.map((t) => t.category))).sort(
+    (a, b) => Number(isMinorCategory(a)) - Number(isMinorCategory(b)) || a.localeCompare(b)
+  );
   const categoryVariants = sortVariants(templates.filter((t) => t.category === category));
   const showVariantPicker = categoryVariants.length > 1;
   const selectedTemplate = templates.find((t) => t.id === templateId);
@@ -445,7 +449,7 @@ export default function GenerateLetterForm({
           <legend>信件類別</legend>
           <RadioGroup
             name="category"
-            options={categories.map((c) => ({ value: c, label: c }))}
+            options={categories.map((c) => ({ value: c, label: c, minor: isMinorCategory(c) }))}
             value={category}
             onChange={handleCategoryChange}
           />
