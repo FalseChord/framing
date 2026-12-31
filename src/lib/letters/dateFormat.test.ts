@@ -41,6 +41,15 @@ describe("formatSessionSlots", () => {
     expect(result.text).toBe("◉ 2/12 (四) 19:30-20:20\n◉ 2/24 (二) 19:30-20:20");
   });
 
+  it("labels each slot with its length when the slots differ in length", () => {
+    // 探索 programs offer the same start as 50 min (first of two) or 100 min (one go)
+    const result = formatSessionSlots([
+      { date: "2026-12-31", startTime: "15:00", durationMinutes: 50 },
+      { date: "2026-12-31", startTime: "15:00", durationMinutes: 100 },
+    ]);
+    expect(result.text).toBe("◉ 12/31 (四) 15:00-15:50（50 分鐘）\n◉ 12/31 (四) 15:00-16:40（100 分鐘）");
+  });
+
   it("returns empty text and count 0 for no slots", () => {
     expect(formatSessionSlots([])).toEqual({ text: "", count: 0 });
   });
