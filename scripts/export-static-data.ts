@@ -17,7 +17,7 @@ async function main() {
 
   const data: StaticLettersData = {
     exportedAt: new Date().toISOString(),
-    therapists: therapists.map((t) => ({ id: t.id, name: t.name, email: t.email })),
+    therapists: therapists.map((t) => ({ id: t.id, name: t.name, email: t.email, isIntern: t.isIntern })),
     operators: users.map((u) => ({ id: u.id, name: u.name, signature: u.signature })),
   };
 

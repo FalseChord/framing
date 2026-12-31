@@ -21,6 +21,8 @@ model Therapist {
   id       String  @id @default(uuid())
   name     String
   isActive Boolean @default(true)
+  // 實習心理師：實習諮詢的信件（類別名稱以「實習」開頭）只能選這些人。
+  isIntern Boolean @default(false)
   email    String?
   note     String?
 

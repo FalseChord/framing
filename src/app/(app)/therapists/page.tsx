@@ -6,6 +6,7 @@ interface TherapistItem {
   id: string;
   name: string;
   isActive: boolean;
+  isIntern: boolean;
   email: string | null;
   note: string | null;
 }
@@ -17,6 +18,7 @@ export default function TherapistsPage() {
   const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
   const [isActive, setIsActive] = useState(true);
+  const [isIntern, setIsIntern] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   async function load() {
@@ -34,6 +36,7 @@ export default function TherapistsPage() {
     setEmail(t.email ?? "");
     setNote(t.note ?? "");
     setIsActive(t.isActive);
+    setIsIntern(t.isIntern);
     // The form sits below the whole list (~2 screens down with 20+ therapists),
     // so without this, clicking 編輯 looked like it did nothing.
     requestAnimationFrame(() => {
@@ -48,6 +51,7 @@ export default function TherapistsPage() {
     setEmail("");
     setNote("");
     setIsActive(true);
+    setIsIntern(false);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -58,13 +62,14 @@ export default function TherapistsPage() {
     await fetch(url, {
       method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, note, isActive }),
+      body: JSON.stringify({ name, email, note, isActive, isIntern }),
     });
     setEditingId(null);
     setName("");
     setEmail("");
     setNote("");
     setIsActive(true);
+    setIsIntern(false);
     await load();
   }
 
@@ -76,6 +81,7 @@ export default function TherapistsPage() {
           <li key={t.id}>
             <span>
               {t.name}
+              {t.isIntern && "（實習）"}
               {!t.isActive && "（已停用）"}
               {t.email && ` · ${t.email}`}
               {t.note && ` · ${t.note}`}
@@ -99,6 +105,15 @@ export default function TherapistsPage() {
         <label>
           備註（選填）
           <input value={note} onChange={(e) => setNote(e.target.value)} />
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={isIntern}
+            onChange={(e) => setIsIntern(e.target.checked)}
+            style={{ display: "inline-block", width: "auto", marginRight: "8px" }}
+          />
+          實習心理師（實習諮詢的信件只能選實習心理師）
         </label>
         {editingId && (
           <label>

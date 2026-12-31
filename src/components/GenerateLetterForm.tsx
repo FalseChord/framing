@@ -23,6 +23,8 @@ export interface TherapistItem {
   id: string;
   name: string;
   email: string | null;
+  // 實習心理師；實習諮詢的信件只能選這些人。
+  isIntern?: boolean;
 }
 
 export interface GenerateRequest {
@@ -192,18 +194,73 @@ interface SlotFormState {
 }
 
 // 各方案的預設時長；沒列在這裡的一律 50 分鐘 —— 只是預設值，操作者仍可自行修改。
-// 實習生「個別化心理測驗與牌卡探索服務」一次完成為 100 分鐘（分兩次時，第一次 50 分鐘）。
-// 「探索」= 個案還沒決定牌卡或測驗，初談時與實習心理師討論後再決定。
 const DEFAULT_DURATION_BY_VARIANT: Record<string, number> = {
   "伴侶/家庭": 80,
-  "探索－牌卡": 100,
-  "探索－測驗": 100,
-  "探索": 100,
-  "探索（一次完成）": 100,
 };
 
+// 只能從固定幾個時長中挑選的方案（下拉選單，不能自由輸入）；第一個是預設值。
+// 實習生「個別化心理測驗與牌卡探索服務」共 100 分鐘：個案可選一次 100 分鐘，或分兩次
+// 各 50 分鐘（先約第一次）。「探索－通用」= 個案還沒決定牌卡或測驗，初談時再決定。
+const DURATION_CHOICES_BY_VARIANT: Record<string, number[]> = {
+  "探索－牌卡": [100, 50],
+  "探索－測驗": [100, 50],
+  "探索－通用": [100, 50],
+  "探索（一次完成）": [100],
+  "探索（分兩次，第一次）": [50],
+};
+
+function getDurationChoices(variantLabel: string | undefined): number[] | undefined {
+  return variantLabel ? DURATION_CHOICES_BY_VARIANT[variantLabel] : undefined;
+}
+
 function getDefaultDurationMinutes(variantLabel: string | undefined): number {
-  return (variantLabel && DEFAULT_DURATION_BY_VARIANT[variantLabel]) || 50;
+  return getDurationChoices(variantLabel)?.[0] ?? ((variantLabel && DEFAULT_DURATION_BY_VARIANT[variantLabel]) || 50);
+}
+
+// 時長欄位：固定選項的方案用下拉選單（鍵盤上下鍵即可選），其他方案可自由輸入分鐘數。
+function DurationInput({
+  value,
+  choices,
+  onChange,
+}: {
+  value: number;
+  choices: number[] | undefined;
+  onChange: (minutes: number) => void;
+}) {
+  if (choices && choices.length === 1) {
+    return <span>{choices[0]} 分鐘</span>;
+  }
+  if (choices) {
+    return (
+      <select
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        style={{ width: "auto" }}
+        aria-label="時長（分鐘）"
+      >
+        {[...choices].sort((a, b) => a - b).map((minutes) => (
+          <option key={minutes} value={minutes}>
+            {minutes} 分鐘
+          </option>
+        ))}
+      </select>
+    );
+  }
+  return (
+    <>
+      <input
+        type="number"
+        min={1}
+        // 0 means "cleared" — show an empty box so the operator can type a new number.
+        value={value || ""}
+        onChange={(e) => onChange(Number(e.target.value) || 0)}
+        style={{ width: "4em" }}
+        required
+        aria-label="時長（分鐘）"
+      />
+      分鐘
+    </>
+  );
 }
 
 function makeEmptySlot(variantLabel: string | undefined): SlotFormState {
@@ -300,9 +357,14 @@ export default function GenerateLetterForm({
   const showVariantPicker = categoryVariants.length > 1;
   const selectedTemplate = templates.find((t) => t.id === templateId);
   const showsTherapistEmail = usesBcc(selectedTemplate?.category);
+  const durationChoices = getDurationChoices(selectedTemplate?.variantLabel);
+  // 實習諮詢的信件只能選實習心理師。
+  const availableTherapists = isMinorCategory(category) ? therapists.filter((t) => t.isIntern) : therapists;
 
   // 選了心理師後，自動從資料庫帶入該心理師的 Email（操作者仍可手動修改/覆寫）。
   useEffect(() => {
+    // Looks up the full list (a filtered copy is a new array every render and
+    // would re-run this, overwriting an email the operator typed by hand).
     const match = therapists.find((t) => t.name === textFields.therapistName);
     setTherapistEmail(match?.email ?? "");
   }, [textFields.therapistName, therapists]);
@@ -349,9 +411,9 @@ export default function GenerateLetterForm({
     }
     if (
       selectedTemplate.requiredFields.includes("therapistName") &&
-      !therapists.some((t) => t.name === textFields.therapistName)
+      !availableTherapists.some((t) => t.name === textFields.therapistName)
     ) {
-      setError("請從清單中選擇一位心理師");
+      setError(isMinorCategory(category) ? "請從清單中選擇一位實習心理師" : "請從清單中選擇一位心理師");
       return;
     }
 
@@ -486,7 +548,7 @@ export default function GenerateLetterForm({
                   required
                 />
                 <datalist id="therapist-options">
-                  {therapists.map((t) => (
+                  {availableTherapists.map((t) => (
                     <option key={t.id} value={t.name} />
                   ))}
                 </datalist>
@@ -503,18 +565,11 @@ export default function GenerateLetterForm({
                     startTime={sessionDateValue.startTime}
                     onChange={(patch) => setSessionDateValue({ ...sessionDateValue, ...patch })}
                   />
-                  <input
-                    type="number"
-                    min={1}
+                  <DurationInput
                     value={sessionDateValue.durationMinutes}
-                    onChange={(e) =>
-                      setSessionDateValue({ ...sessionDateValue, durationMinutes: Number(e.target.value) })
-                    }
-                    style={{ width: "4em" }}
-                    required
-                    aria-label="時長（分鐘）"
+                    choices={durationChoices}
+                    onChange={(minutes) => setSessionDateValue({ ...sessionDateValue, durationMinutes: minutes })}
                   />
-                  分鐘
                 </div>
               </fieldset>
             );
@@ -533,16 +588,11 @@ export default function GenerateLetterForm({
                       startTime={slot.startTime}
                       onChange={(patch) => updateSlot(index, patch)}
                     />
-                    <input
-                      type="number"
-                      min={1}
+                    <DurationInput
                       value={slot.durationMinutes}
-                      onChange={(e) => updateSlot(index, { durationMinutes: Number(e.target.value) })}
-                      style={{ width: "4em" }}
-                      required
-                      aria-label="時長（分鐘）"
+                      choices={durationChoices}
+                      onChange={(minutes) => updateSlot(index, { durationMinutes: minutes })}
                     />
-                    分鐘
                     {sessionSlotValues.length > 1 && (
                       <button
                         type="button"
