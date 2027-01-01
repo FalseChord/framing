@@ -440,7 +440,8 @@ export default function GenerateLetterForm({
     }
     if (selectedTemplate.requiredFields.includes("sessionSlots")) {
       const filledSlots = sessionSlotValues.filter((slot) => slot.date);
-      const formatted = formatSessionSlots(filledSlots);
+      // 個案可自選時長的方案（探索：50 或 100 分鐘），每個時段都標註分鐘數。
+      const formatted = formatSessionSlots(filledSlots, { alwaysLabelLength: (durationChoices?.length ?? 0) > 1 });
       fields.sessionSlots = formatted.text;
       slotCount = formatted.count;
     }

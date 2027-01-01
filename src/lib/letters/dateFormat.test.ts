@@ -50,6 +50,21 @@ describe("formatSessionSlots", () => {
     expect(result.text).toBe("◉ 12/31 (四) 15:00-15:50（50 分鐘）\n◉ 12/31 (四) 15:00-16:40（100 分鐘）");
   });
 
+  it("labels every slot's length when asked, even if all lengths match", () => {
+    const same = formatSessionSlots(
+      [
+        { date: "2026-12-31", startTime: "15:00", durationMinutes: 50 },
+        { date: "2027-01-05", startTime: "15:00", durationMinutes: 50 },
+      ],
+      { alwaysLabelLength: true }
+    );
+    expect(same.text).toBe("◉ 12/31 (四) 15:00-15:50（50 分鐘）\n◉ 1/5 (二) 15:00-15:50（50 分鐘）");
+    const single = formatSessionSlots([{ date: "2026-12-31", startTime: "15:00", durationMinutes: 100 }], {
+      alwaysLabelLength: true,
+    });
+    expect(single).toEqual({ text: "12/31 (四) 15:00-16:40（100 分鐘）", count: 1 });
+  });
+
   it("returns empty text and count 0 for no slots", () => {
     expect(formatSessionSlots([])).toEqual({ text: "", count: 0 });
   });

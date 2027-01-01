@@ -30,17 +30,22 @@ export function formatPaymentDeadline(input: SessionSlotInput): string {
   return `${next.getMonth() + 1}/${next.getDate()} (${weekday}) ${input.startTime}`;
 }
 
-export function formatSessionSlots(inputs: SessionSlotInput[]): { text: string; count: number } {
+export function formatSessionSlots(
+  inputs: SessionSlotInput[],
+  // For programs where the client picks a length (探索: 50 or 100 min), every slot
+  // says its length, even when they all match or there is only one.
+  options: { alwaysLabelLength?: boolean } = {}
+): { text: string; count: number } {
   const count = inputs.length;
+  // Otherwise only label when the candidate slots differ in length, so the client
+  // can tell them apart.
+  const showLength = options.alwaysLabelLength || new Set(inputs.map((slot) => slot.durationMinutes)).size > 1;
+  const label = (slot: SessionSlotInput) => (showLength ? `（${slot.durationMinutes} 分鐘）` : "");
   if (count === 0) {
     return { text: "", count: 0 };
   }
   if (count === 1) {
-    return { text: formatSessionSlot(inputs[0]), count: 1 };
+    return { text: `${formatSessionSlot(inputs[0])}${label(inputs[0])}`, count: 1 };
   }
-  // When the candidate slots differ in length (e.g. 探索: 50 min first-of-two vs.
-  // 100 min in one go), say each one's length so the client can tell them apart.
-  const mixedLengths = new Set(inputs.map((slot) => slot.durationMinutes)).size > 1;
-  const label = (slot: SessionSlotInput) => (mixedLengths ? `（${slot.durationMinutes} 分鐘）` : "");
   return { text: inputs.map((slot) => `◉ ${formatSessionSlot(slot)}${label(slot)}`).join("\n"), count };
 }
